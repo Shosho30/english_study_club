@@ -1212,13 +1212,14 @@ if(!load('tour',0))setTimeout(()=>{if(tourAt<0&&view==='home')tour(0)},300);
 
 setUnit(unit);
 render();
-</script><div id="gate" dir="rtl"><form id="gf"><h2>English: Study Club</h2><p>سجّل دخولك الأول</p>
+</script><div id="gate" dir="rtl"><form id="gf"><h2>English: Study Club</h2><div id="gtabs"><button type="button" data-m="in" aria-pressed="true">Sign in</button><button type="button" data-m="up" aria-pressed="false">Sign up</button></div>
+<p id="gh">عندك حساب؟ اكتب الإيميل والباسورد</p>
 <input id="ge" type="email" autocomplete="username" placeholder="الإيميل" required dir="ltr">
 <input id="gp" type="password" autocomplete="current-password" placeholder="الباسورد" required dir="ltr">
-<button class="pri">دخول</button><button type="button" id="gn">أول مرة؟ اختار باسورد</button><p id="gm" role="alert"></p></form></div>
+<button class="pri" id="gs">Sign in</button><p id="gm" role="alert"></p></form></div>
 <style>#gate{position:fixed;inset:0;z-index:200;background:var(--bg,#f6f8fd);display:grid;place-items:center;padding:16px;overflow:auto}#gate[hidden]{display:none}
 #gf{background:var(--card,#fff);border:2px solid var(--line,#141a36);border-radius:18px;padding:22px;width:min(360px,100%);display:flex;flex-direction:column;gap:10px;text-align:center}
-#gf>button[type=button]{background:none;border:0;box-shadow:none;text-decoration:underline;color:inherit}
+#gtabs{display:flex;gap:8px}#gtabs button{flex:1;padding:10px;font-weight:800;font-size:1.05rem}#gtabs button[aria-pressed=true]{background:#2547d0;color:#fff}
 #gf input{font:inherit;padding:10px;border-radius:10px;border:2px solid var(--line,#141a36)}#gm{color:#c8154a;min-height:1.4em;margin:0}</style>
 <script>
 (()=>{const URL_='https://jvnfjveuyadzhfnnypmm.supabase.co/auth/v1/',KEY='sb_publishable_svHYffnyPXEnjpuWILjPzQ_se0ZD3Ni',K='session';
@@ -1228,13 +1229,17 @@ const save=s=>{try{localStorage.setItem(K,JSON.stringify({r:s.refresh_token}))}c
 const call=(p,body)=>fetch(URL_+p,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
 const s=read();
 if(s&&s.r){gate.hidden=true;call('token?grant_type=refresh_token',{refresh_token:s.r}).then(async r=>{if(r.ok)save(await r.json());else if(r.status===400||r.status===401){localStorage.removeItem(K);gate.hidden=false}}).catch(()=>{})}
-document.getElementById('gf').onsubmit=async e=>{e.preventDefault();msg.textContent='ثانية…';
- try{const r=await call('token?grant_type=password',{email:document.getElementById('ge').value.trim(),password:document.getElementById('gp').value});
-  if(r.ok){save(await r.json());gate.hidden=true;msg.textContent=''}else msg.textContent=r.status===429?'محاولات كتير، استنى شوية':'الإيميل أو الباسورد غلط'}catch(err){msg.textContent='مفيش نت، جرب تاني'}};
-document.getElementById('gn').onclick=async()=>{const email=document.getElementById('ge').value.trim(),password=document.getElementById('gp').value;
- if(!email||password.length<8){msg.textContent='اكتب إيميلك وباسورد ٨ حروف على الأقل، وبعدين دوس تاني';return}msg.textContent='ثانية…';
- try{const r=await call('signup',{email,password}),j=await r.json().catch(()=>({}));
-  if(r.ok&&j.refresh_token){save(j);gate.hidden=true;msg.textContent=''}else msg.textContent='ماينفعش بالإيميل ده، أو عندك حساب فعلًا: دوس دخول'}catch(err){msg.textContent='مفيش نت، جرب تاني'}};
+let mode='in';
+const HINT={in:'عندك حساب؟ اكتب الإيميل والباسورد',up:'أول مرة؟ اكتب إيميلك واختار باسورد ٨ حروف على الأقل'};
+document.querySelectorAll('#gtabs button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;msg.textContent='';
+ document.querySelectorAll('#gtabs button').forEach(x=>x.setAttribute('aria-pressed',x===b));
+ document.getElementById('gh').textContent=HINT[mode];document.getElementById('gs').textContent=b.textContent;
+ document.getElementById('gp').autocomplete=mode==='up'?'new-password':'current-password'});
+document.getElementById('gf').onsubmit=async e=>{e.preventDefault();const email=document.getElementById('ge').value.trim(),password=document.getElementById('gp').value;
+ if(mode==='up'&&password.length<8){msg.textContent='الباسورد لازم ٨ حروف على الأقل';return}msg.textContent='ثانية…';
+ try{const r=await call(mode==='up'?'signup':'token?grant_type=password',{email,password}),j=await r.json().catch(()=>({}));
+  if(r.ok&&j.refresh_token){save(j);gate.hidden=true;msg.textContent='';return}
+  msg.textContent=r.status===429?'محاولات كتير، استنى شوية':mode==='up'?(j.error_code==='user_already_exists'?'عندك حساب فعلًا، اختار Sign in':'ماينفعش تعمل حساب بالإيميل ده'):'الإيميل أو الباسورد غلط. أول مرة؟ اختار Sign up'}catch(err){msg.textContent='مفيش نت، جرب تاني'}};
 window.logout=()=>{localStorage.removeItem(K);location.reload()};
 /* logout entry in the side menu */
 new MutationObserver(()=>{const d=document.querySelector('.drawer');if(d&&!d.querySelector('[data-out]')){const b=document.createElement('button');b.className='mi';b.dataset.out='';b.innerHTML='<span>🚪</span>تسجيل خروج';b.onclick=window.logout;d.appendChild(b)}}).observe(document.body,{childList:true,subtree:true});
